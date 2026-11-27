@@ -23,7 +23,7 @@ import uvicorn
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 MASTER_CHAT_ID = int(os.getenv("MASTER_CHAT_ID", "0"))
-WEBAPP_URL = "https://" + "filonukyura-create.github.io/nail-studio/?v=2"
+WEBAPP_URL = "https://" + "filonukyura-create.github.io/nail-studio/?v=3"
 
 SERVICES = {
     1: {"name": "Маникюр с покрытием гель-лак", "price": 55, "duration": "1 ч 30 мин"},
