@@ -269,8 +269,8 @@ async def handle_contact(message: types.Message):
             "INSERT OR REPLACE INTO clients (user_id, name, phone, visits) VALUES (?, ?, ?, COALESCE((SELECT visits FROM clients WHERE user_id = ?), 0))",
     (message.from_user.id, message.from_user.full_name, message.contact.phone_number, message.from_user.id)
 )
-await message.answer("✅ Номер сохранён! Теперь можно выбрать услугу и время.", reply_markup=ReplyKeyboardRemove())
-await message.answer("Нажмите кнопку ниже, чтобы открыть расписание 👇", reply_markup=main_kb())
+    await message.answer("✅ Номер сохранён! Теперь можно выбрать услугу и время.", reply_markup=ReplyKeyboardRemove())
+    await message.answer("Нажмите кнопку ниже, чтобы открыть расписание 👇", reply_markup=main_kb())
 @app.get("/api/slots")
 async def get_slots(date: str):
     with sqlite3.connect("nails.db") as conn:
