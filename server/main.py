@@ -267,7 +267,7 @@ async def handle_contact(message: types.Message):
     with sqlite3.connect("nails.db") as conn:
         conn.execute(
             "INSERT OR REPLACE INTO clients (user_id, name, phone, visits) VALUES (?, ?, ?, COALESCE((SELECT visits FROM clients WHERE user_id = ?), 0))",
-(message.from_user.id, message.from_user.full_name, message.contact.phone_number, message.from_user.id)
+    (message.from_user.id, message.from_user.full_name, message.contact.phone_number, message.from_user.id)
 )
 await message.answer("✅ Номер сохранён! Теперь можно выбрать услугу и время.", reply_markup=ReplyKeyboardRemove())
 await message.answer("Нажмите кнопку ниже, чтобы открыть расписание 👇", reply_markup=main_kb())
