@@ -260,7 +260,7 @@ async def cmd_start(message: types.Message):
     with sqlite3.connect("nails.db") as conn:
         row = conn.execute("SELECT phone, visits FROM clients WHERE user_id = ?", (message.from_user.id,)).fetchone()
 
-    if row and row[0]:
+ if row and row[0]:
         await message.answer(
             f"Рада видеть вас снова, {message.from_user.first_name}! 💅\n"
             f"Ваших визитов: *{row[1]}* (каждый 5-й визит — скидка 20%).\n\n"
