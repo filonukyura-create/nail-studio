@@ -254,13 +254,12 @@ async def cb_adm_clr(call: types.CallbackQuery):
 async def cb_noop(call: types.CallbackQuery):
     await call.answer("Это время уже занято клиентом!", show_alert=True)
 
-
 @dp.message(CommandStart())
 async def cmd_start(message: types.Message):
     with sqlite3.connect("nails.db") as conn:
         row = conn.execute("SELECT phone, visits FROM clients WHERE user_id = ?", (message.from_user.id,)).fetchone()
 
-if row and row[0]:
+    if row and row[0]:
         await message.answer(
             f"Рада видеть вас снова, {message.from_user.first_name}! 💅\n"
             f"Ваших визитов: *{row[1]}* (каждый 5-й визит — скидка 20%).\n\n"
@@ -269,17 +268,18 @@ if row and row[0]:
             reply_markup=main_kb(message.from_user.id)
         )
     else:
-		    kb = ReplyKeyboardMarkup(
-			keyboard=[[KeyboardButton(text="📱 Поделиться контактом для записи", request_contact=True)]],
-			resize_keyboard=True,
-			one_time_keyboard=True
-		)
-		await message.answer(
-			"Добро пожаловать в студию маникюра *«Nail Art»*! 💅\n\n"
-			"Отправьте ваш номер телефона, чтобы открыть календарь свободных окошек и получить карту постоянного клиента:",
-			parse_mode="Markdown",
-			reply_markup=kb
-		)
+        kb = ReplyKeyboardMarkup(
+            keyboard=[[KeyboardButton(text="📱 Поделиться контактом для записи", request_contact=True)]],
+            resize_keyboard=True,
+            one_time_keyboard=True
+        )
+        await message.answer(
+            "Добро пожаловать в студию маникюра *«Nail Art»*! 💅\n\n"
+            "Отправьте ваш номер телефона, чтобы открыть календарь свободных окошек и получить карту постоянного клиента:",
+            parse_mode="Markdown",
+            reply_markup=kb
+        )
+
 
 @dp.message(F.contact)
 async def handle_contact(message: types.Message):
