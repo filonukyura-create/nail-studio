@@ -261,4 +261,4 @@ async def on_startup():
 await bot.delete_webhook(drop_pending_updates=True)
 asyncio.create_task(dp.start_polling(bot))
 if name == "main":
-uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", 8000)))
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", 8000)))
