@@ -296,108 +296,123 @@ await message.answer("✅ Номер сохранён! Теперь можно �
 await message.answer("Нажмите кнопку ниже, чтобы открыть расписание 👇", reply_markup=main_kb(message.from_user.id))
 @app.get("/api/slots")
 async def get_slots(date: str):
-with sqlite3.connect("nails.db") as conn:
-opened = [r[0] for r in conn.execute("SELECT time_str FROM open_slots WHERE date_str = ? ORDER BY time_str", (date,)).fetchall()]
-busy = {r[0] for r in conn.execute("SELECT time_str FROM bookings WHERE date_str = ? AND status != 'cancelled'", (date,)).fetchall()}
-free_slots = [s for s in opened if s not in busy]
-return {"date": date, "free_slots": free_slots}
+	with sqlite3.connect("nails.db") as conn:
+		opened = [r[0] for r in conn.execute("SELECT time_str FROM open_slots WHERE date_str = ? ORDER BY time_str", (date,)).fetchall()]
+		busy = {r[0] for r in conn.execute("SELECT time_str FROM bookings WHERE date_str = ? AND status != 'cancelled'", (date,)).fetchall()}
+	free_slots = [s for s in opened if s not in busy]
+	return {"date": date, "free_slots": free_slots}
+
+
 @app.post("/api/book")
 async def create_booking(request: Request):
-data = await request.json()
-user = verify_telegram_data(data.get("initData", ""))
-user_id = user["id"]
-service_id = int(data.get("serviceId", 0))
-date_str = str(data.get("date", ""))
-time_str = str(data.get("time", ""))
-comment = str(data.get("comment", "")).strip()
-if service_id not in SERVICES or not date_str or time_str not in POSSIBLE_TIMES:
-raise HTTPException(status_code=400, detail="Invalid booking data")
-srv = SERVICES[service_id]
-with sqlite3.connect("nails.db") as conn:
-is_open = conn.execute("SELECT 1 FROM open_slots WHERE date_str = ? AND time_str = ?", (date_str, time_str)).fetchone()
-exists = conn.execute("SELECT id FROM bookings WHERE date_str = ? AND time_str = ? AND status != 'cancelled'", (date_str, time_str)).fetchone()
-if not is_open or exists:
-return {"ok": False, "error": "Это окошко уже недоступно. Выберите другое время."}
-conn.execute("INSERT OR IGNORE INTO clients (user_id, name, phone, visits) VALUES (?, ?, ?, 0)", (user_id, user.get("first_name", "Клиент"), ""))
-c_row = conn.execute("SELECT name, phone FROM clients WHERE user_id = ?", (user_id,)).fetchone()
-cur = conn.execute(
-"INSERT INTO bookings (user_id, service_name, price, date_str, time_str, comment) VALUES (?, ?, ?, ?, ?, ?)",
-(user_id, srv["name"], srv["price"], date_str, time_str, comment)
-)
-booking_id = cur.lastrowid
-c_name, c_phone = c_row if c_row else (user.get("first_name", "Клиент"), "не указан")
-target_master = MASTER_CHAT_ID if MASTER_CHAT_ID != 0 else user_id
-await bot.send_message(
-chat_id=user_id,
-text=(
-f"⏳ Заявка №{booking_id} отправлена мастеру!\n\n"
-f"• Услуга: {srv['name']}\n"
-f"• Дата и время: {date_str} в {time_str}\n"
-f"• Стоимость: {srv['price']} BYN\n\n"
-f"Мастер подтвердит запись в ближайшее время — вам придёт уведомление."
-),
-parse_mode="Markdown"
-)
-master_kb = InlineKeyboardMarkup(inline_keyboard=[
-[InlineKeyboardButton(text="✅ Подтвердить запись", callback_data=f"ok_book:{booking_id}")],
-[InlineKeyboardButton(text="❌ Отменить / Окошко занято", callback_data=f"no_book:{booking_id}")]
-])
-note_line = f"\n• Пожелания: {comment}" if comment else ""
-await bot.send_message(
-chat_id=target_master,
-text=(
-f"💅 НОВАЯ ЗАПИСЬ №{booking_id}\n\n"
-f"• Клиент: {c_name} ({c_phone})\n"
-f"• Услуга: {srv['name']} ({srv['price']} BYN)\n"
-f"• Когда: {date_str} в {time_str}{note_line}"
-),
-parse_mode="Markdown",
-reply_markup=master_kb
-)
-return {"ok": True, "booking_id": booking_id}
+	data = await request.json()
+	user = verify_telegram_data(data.get("initData", ""))
+	user_id = user["id"]
+	service_id = int(data.get("serviceId", 0))
+	date_str = str(data.get("date", ""))
+	time_str = str(data.get("time", ""))
+	comment = str(data.get("comment", "")).strip()
+
+	if service_id not in SERVICES or not date_str or time_str not in POSSIBLE_TIMES:
+		raise HTTPException(status_code=400, detail="Invalid booking data")
+
+	srv = SERVICES[service_id]
+	with sqlite3.connect("nails.db") as conn:
+		is_open = conn.execute("SELECT 1 FROM open_slots WHERE date_str = ? AND time_str = ?", (date_str, time_str)).fetchone()
+		exists = conn.execute("SELECT id FROM bookings WHERE date_str = ? AND time_str = ? AND status != 'cancelled'", (date_str, time_str)).fetchone()
+		if not is_open or exists:
+			return {"ok": False, "error": "Это окошко уже недоступно. Выберите другое время."}
+
+		conn.execute("INSERT OR IGNORE INTO clients (user_id, name, phone, visits) VALUES (?, ?, ?, 0)", (user_id, user.get("first_name", "Клиент"), ""))
+		c_row = conn.execute("SELECT name, phone FROM clients WHERE user_id = ?", (user_id,)).fetchone()
+		cur = conn.execute(
+			"INSERT INTO bookings (user_id, service_name, price, date_str, time_str, comment) VALUES (?, ?, ?, ?, ?, ?)",
+			(user_id, srv["name"], srv["price"], date_str, time_str, comment)
+		)
+		booking_id = cur.lastrowid
+
+	c_name, c_phone = c_row if c_row else (user.get("first_name", "Клиент"), "не указан")
+	target_master = MASTER_CHAT_ID if MASTER_CHAT_ID != 0 else user_id
+
+	await bot.send_message(
+		chat_id=user_id,
+		text=(
+			f"⏳ *Заявка №{booking_id} отправлена мастеру!*\n\n"
+			f"• Услуга: *{srv['name']}*\n"
+			f"• Дата и время: *{date_str} в {time_str}*\n"
+			f"• Стоимость: *{srv['price']} BYN*\n\n"
+			f"Мастер подтвердит запись в ближайшее время — вам придёт уведомление."
+		),
+		parse_mode="Markdown"
+	)
+
+	master_kb = InlineKeyboardMarkup(inline_keyboard=[
+		[InlineKeyboardButton(text="✅ Подтвердить запись", callback_data=f"ok_book:{booking_id}")],
+		[InlineKeyboardButton(text="❌ Отменить / Окошко занято", callback_data=f"no_book:{booking_id}")]
+	])
+	note_line = f"\n• Пожелания: {comment}" if comment else ""
+	await bot.send_message(
+		chat_id=target_master,
+		text=(
+			f"💅 *НОВАЯ ЗАПИСЬ №{booking_id}*\n\n"
+			f"• Клиент: {c_name} ({c_phone})\n"
+			f"• Услуга: *{srv['name']}* ({srv['price']} BYN)\n"
+			f"• Когда: *{date_str} в {time_str}*{note_line}"
+		),
+		parse_mode="Markdown",
+		reply_markup=master_kb
+	)
+	return {"ok": True, "booking_id": booking_id}
+
+
 @dp.callback_query(F.data.startswith("ok_book:"))
 async def cb_ok_book(call: types.CallbackQuery):
-await call.answer("Запись подтверждена")
-booking_id = int(call.data.split(":")[1])
-with sqlite3.connect("nails.db") as conn:
-row = conn.execute("SELECT user_id, service_name, price, date_str, time_str, status FROM bookings WHERE id = ?", (booking_id,)).fetchone()
-if not row or row[5] == "confirmed":
-return
-user_id, srv_name, price, date_str, time_str, _ = row
-conn.execute("UPDATE bookings SET status = 'confirmed' WHERE id = ?", (booking_id,))
-conn.execute("UPDATE clients SET visits = visits + 1 WHERE user_id = ?", (user_id,))
-v_row = conn.execute("SELECT visits FROM clients WHERE user_id = ?", (user_id,)).fetchone()
-visits = v_row[0] if v_row else 1
-await call.message.edit_text(call.message.text + "\n\n✅ ЗАПИСЬ ПОДТВЕРЖДЕНА")
-await bot.send_message(
-chat_id=user_id,
-text=(
-f"🎉 Ваша запись подтверждена!\n\n"
-f"• Услуга: {srv_name}\n"
-f"• Ждём вас: {date_str} в {time_str}\n"
-f"• Адрес студии: г. Барановичи, ул. Советская, 75 (каб. 12)\n"
-f"• Накоплено визитов: {visits} из 5"
-),
-parse_mode="Markdown",
-reply_markup=main_kb(user_id)
-)
+	await call.answer("Запись подтверждена")
+	booking_id = int(call.data.split(":")[1])
+	with sqlite3.connect("nails.db") as conn:
+		row = conn.execute("SELECT user_id, service_name, price, date_str, time_str, status FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+		if not row or row[5] == "confirmed":
+			return
+		user_id, srv_name, price, date_str, time_str, _ = row
+		conn.execute("UPDATE bookings SET status = 'confirmed' WHERE id = ?", (booking_id,))
+		conn.execute("UPDATE clients SET visits = visits + 1 WHERE user_id = ?", (user_id,))
+		v_row = conn.execute("SELECT visits FROM clients WHERE user_id = ?", (user_id,)).fetchone()
+
+	visits = v_row[0] if v_row else 1
+	await call.message.edit_text(call.message.text + "\n\n✅ *ЗАПИСЬ ПОДТВЕРЖДЕНА*")
+	await bot.send_message(
+		chat_id=user_id,
+		text=(
+			f"🎉 *Ваша запись подтверждена!*\n\n"
+			f"• Услуга: *{srv_name}*\n"
+			f"• Ждём вас: *{date_str} в {time_str}*\n"
+			f"• Адрес студии: г. Барановичи, ул. Советская, 75 (каб. 12)\n"
+			f"• Накоплено визитов: *{visits} из 5*"
+		),
+		parse_mode="Markdown",
+		reply_markup=main_kb(user_id)
+	)
+
+
 @dp.callback_query(F.data.startswith("no_book:"))
 async def cb_no_book(call: types.CallbackQuery):
-await call.answer("Запись отменена")
-booking_id = int(call.data.split(":")[1])
-with sqlite3.connect("nails.db") as conn:
-row = conn.execute("SELECT user_id, date_str, time_str FROM bookings WHERE id = ?", (booking_id,)).fetchone()
-conn.execute("UPDATE bookings SET status = 'cancelled' WHERE id = ?", (booking_id,))
-await call.message.edit_text(call.message.text + "\n\n❌ ЗАПИСЬ ОТМЕНЕНА")
-if row:
-await bot.send_message(
-chat_id=row[0],
-text=f"😔 К сожалению, окошко {row[1]} в {row[2]} недоступно. Выберите, пожалуйста, другое свободное время 👇",
-parse_mode="Markdown",
-reply_markup=main_kb(row[0])
-)
+	await call.answer("Запись отменена")
+	booking_id = int(call.data.split(":")[1])
+	with sqlite3.connect("nails.db") as conn:
+		row = conn.execute("SELECT user_id, date_str, time_str FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+		conn.execute("UPDATE bookings SET status = 'cancelled' WHERE id = ?", (booking_id,))
+	await call.message.edit_text(call.message.text + "\n\n❌ *ЗАПИСЬ ОТМЕНЕНА*")
+	if row:
+		await bot.send_message(
+			chat_id=row[0],
+			text=f"😔 К сожалению, окошко *{row[1]} в {row[2]}* недоступно. Выберите, пожалуйста, другое свободное время 👇",
+			parse_mode="Markdown",
+			reply_markup=main_kb(row[0])
+		)
+
+
 @app.on_event("startup")
 async def on_startup():
-    init_db()
-    await bot.delete_webhook(drop_pending_updates=True)
-    asyncio.create_task(dp.start_polling(bot))
+	init_db()
+	await bot.delete_webhook(drop_pending_updates=True)
+	asyncio.create_task(dp.start_polling(bot))
