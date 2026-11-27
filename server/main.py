@@ -268,18 +268,19 @@ async def cmd_start(message: types.Message):
             parse_mode="Markdown",
             reply_markup=main_kb(message.from_user.id)
         )
-    else:
-        kb = ReplyKeyboardMarkup(
-            keyboard=[[KeyboardButton(text="📱 Поделиться контактом для записи", request_contact=True)]],
-            resize_keyboard=True,
-one_time_keyboard=True
-)
-await message.answer(
-"Добро пожаловать в студию маникюра «Nail Art»! 💅\n\n"
-"Отправьте ваш номер телефона, чтобы открыть календарь свободных окошек и получить карту постоянного клиента:",
-parse_mode="Markdown",
-reply_markup=kb
-)
+   	else:
+		kb = ReplyKeyboardMarkup(
+			keyboard=[[KeyboardButton(text="📱 Поделиться контактом для записи", request_contact=True)]],
+			resize_keyboard=True,
+			one_time_keyboard=True
+		)
+		await message.answer(
+			"Добро пожаловать в студию маникюра *«Nail Art»*! 💅\n\n"
+			"Отправьте ваш номер телефона, чтобы открыть календарь свободных окошек и получить карту постоянного клиента:",
+			parse_mode="Markdown",
+			reply_markup=kb
+		)
+
 @dp.message(F.contact)
 async def handle_contact(message: types.Message):
     if message.contact.user_id != message.from_user.id:
