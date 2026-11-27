@@ -97,17 +97,30 @@ def verify_telegram_data(init_data: str) -> dict:
     return json.loads(parsed["user"])
 
 
+DEMO_MODE = False
+
+
 def is_master(user_id: int) -> bool:
-    return MASTER_CHAT_ID == 0 or user_id == MASTER_CHAT_ID
+    return DEMO_MODE or MASTER_CHAT_ID == 0 or user_id == MASTER_CHAT_ID
 
 
 def main_kb(user_id: int = 0):
     buttons = [
         [InlineKeyboardButton(text="💅 Записаться онлайн", web_app=WebAppInfo(url=WEBAPP_URL))]
     ]
-    if MASTER_CHAT_ID != 0 and user_id == MASTER_CHAT_ID:
+    if is_master(user_id):
         buttons.append([InlineKeyboardButton(text="🗓 Панель мастера (окошки)", callback_data="admin_dates")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+@dp.message(Command("demo"))
+async def cmd_demo(message: types.Message):
+    if MASTER_CHAT_ID != 0 and message.from_user.id != MASTER_CHAT_ID:
+        return
+    global DEMO_MODE
+    DEMO_MODE = not DEMO_MODE
+    status = "ВКЛЮЧЕН (панель мастера видна клиенту на демо)" if DEMO_MODE else "ВЫКЛЮЧЕН (строгий режим только для мастера)"
+    await message.answer(f"🎭 Демо-режим: *{status}*", parse_mode="Markdown")
 
 
 def build_dates_kb():
