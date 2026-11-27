@@ -267,8 +267,8 @@ async def cmd_start(message: types.Message):
             f"Выберите свободное окошко в приложении 👇",
             parse_mode="Markdown",
             reply_markup=main_kb(message.from_user.id)
-        )
-   	else:
+        )    
+   else:
 		kb = ReplyKeyboardMarkup(
 			keyboard=[[KeyboardButton(text="📱 Поделиться контактом для записи", request_contact=True)]],
 			resize_keyboard=True,
